@@ -1463,6 +1463,7 @@ private func runWKWebViewJSIntegrationTests(_ suite: TestSuite) async {
         YTMPlaylist(id: "PL_KEEP_2", title: "Кровосток", path: "playlist?list=PL_KEEP_2")
     ]
     controller.openPlaylistById("VLPL_KEEP_1")
+    controller.webView.stopLoading()
     suite.assertEqual(controller.currentPlaylistId, "PL_KEEP_1", "openPlaylistById strips VL browse prefix")
 
     _ = try? await evaluateJS(controller.webView, """
@@ -1506,6 +1507,109 @@ private func runWKWebViewJSIntegrationTests(_ suite: TestSuite) async {
     """)
     await pumpRunLoop(seconds: 0.2)
     suite.assertEqual(controller.userPlaylists.count, 3, "All-playlists filter keeps full 3-item list when non-library watch page reports fewer pinned entries")
+
+    // Verify Wiz ytmusic-grid-carousel-shelf Speed Dial pinned playlists (componentProps.data() + KEEP badge)
+    controller.libraryFilter = .favoritePlaylists
+    controller.userPlaylists = []
+    _ = try? await evaluateJS(controller.webView, """
+    (function() {
+      document.querySelectorAll('ytmusic-guide-section-renderer, ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer, ytmusic-grid-carousel-shelf').forEach(el => el.remove());
+      const shelf = document.createElement('ytmusic-grid-carousel-shelf');
+      const shelfPayload = {
+        contents: [
+          {
+            lockupViewModel: {
+              metadata: { lockupMetadataViewModel: { title: { content: 'Океан Ельзи' } } },
+              contentImage: {
+                thumbnailViewModel: {
+                  overlays: [{
+                    thumbnailOverlayBadgeViewModel: {
+                      thumbnailBadges: [{ thumbnailBadgeViewModel: { icon: { sources: [{ clientResource: { imageName: 'KEEP' } }] } } }]
+                    }
+                  }]
+                }
+              },
+              rendererContext: { commandContext: { onTap: { innertubeCommand: { browseEndpoint: { browseId: 'VLPL_WIZ_PIN_1' } } } } }
+            }
+          },
+          {
+            lockupViewModel: {
+              metadata: { lockupMetadataViewModel: { title: { content: 'Кровосток' } } },
+              contentImage: {
+                thumbnailViewModel: {
+                  overlays: [{
+                    thumbnailOverlayBadgeViewModel: {
+                      thumbnailBadges: [{ thumbnailBadgeViewModel: { icon: { sources: [{ clientResource: { imageName: 'KEEP' } }] } } }]
+                    }
+                  }]
+                }
+              },
+              rendererContext: { commandContext: { onTap: { innertubeCommand: { browseEndpoint: { browseId: 'VLRDTMAK5uy_pinnedMix' } } } } }
+            }
+          },
+          {
+            lockupViewModel: {
+              metadata: { lockupMetadataViewModel: { title: { content: 'Unpinned Playlist' } } },
+              contentImage: { thumbnailViewModel: { overlays: [] } },
+              rendererContext: { commandContext: { onTap: { innertubeCommand: { browseEndpoint: { browseId: 'VLPL_WIZ_UNPINNED' } } } } }
+            }
+          },
+          {
+            lockupViewModel: {
+              metadata: { lockupMetadataViewModel: { title: { content: 'Pinned Album' } } },
+              contentImage: {
+                thumbnailViewModel: {
+                  overlays: [{
+                    thumbnailOverlayBadgeViewModel: {
+                      thumbnailBadges: [{ thumbnailBadgeViewModel: { icon: { sources: [{ clientResource: { imageName: 'KEEP' } }] } } }]
+                    }
+                  }]
+                }
+              },
+              rendererContext: { commandContext: { onTap: { innertubeCommand: { browseEndpoint: { browseId: 'MPREb_album123' } } } } }
+            }
+          }
+        ]
+      };
+      shelf.componentProps = { data: function() { return shelfPayload; } };
+      document.body.appendChild(shelf);
+      window.syncYTM(true);
+    })();
+    """)
+    await pumpRunLoop(seconds: 0.25)
+    suite.assertEqual(controller.userPlaylists.count, 2, "Wiz Speed Dial shelf extracts exactly the 2 pinned playlists and skips unpinned/albums")
+    suite.assertEqual(controller.userPlaylists.map(\.id), ["PL_WIZ_PIN_1", "RDTMAK5uy_pinnedMix"], "Wiz Speed Dial shelf strips VL prefix and keeps PL + RDTMAK pinned playlists")
+    suite.assertEqual(controller.userPlaylists.map(\.title), ["Океан Ельзи", "Кровосток"], "Wiz Speed Dial shelf preserves exact playlist titles")
+
+    // Verify DOM fallback for Wiz yt-lockup-view-model when componentProps.data() is unavailable
+    controller.userPlaylists = []
+    _ = try? await evaluateJS(controller.webView, """
+    (function() {
+      document.querySelectorAll('ytmusic-grid-carousel-shelf, ytmusic-guide-entry-renderer').forEach(el => el.remove());
+      const guideEntry = document.createElement('ytmusic-guide-entry-renderer');
+      guideEntry.data = {
+        formattedTitle: { runs: [{ text: 'Vibe' }] },
+        navigationEndpoint: { browseEndpoint: { browseId: 'VLPL_FALLBACK_VIBE' } }
+      };
+      document.body.appendChild(guideEntry);
+
+      const shelf = document.createElement('ytmusic-grid-carousel-shelf');
+      shelf.innerHTML = `
+        <yt-lockup-view-model>
+          <yt-thumbnail-overlay-badge-view-model><badge-shape></badge-shape></yt-thumbnail-overlay-badge-view-model>
+          <h3>Vibe</h3>
+        </yt-lockup-view-model>
+        <yt-lockup-view-model>
+          <h3>Unpinned Card</h3>
+        </yt-lockup-view-model>
+      `;
+      document.body.appendChild(shelf);
+      window.syncYTM(true);
+    })();
+    """)
+    await pumpRunLoop(seconds: 0.25)
+    suite.assertEqual(controller.userPlaylists.count, 1, "Wiz lockup DOM fallback extracts pinned card via guide entry data")
+    suite.assertEqual(controller.userPlaylists.first?.id, "PL_FALLBACK_VIBE", "Wiz lockup DOM fallback resolves playlist ID with VL stripped")
 
     controller.libraryFilter = .favoritePlaylists
     controller.resetPlaylistSelection()

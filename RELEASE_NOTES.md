@@ -1,17 +1,15 @@
-# Ymac Player v1.1.0 — Release Notes
+# Ymac Player v1.1.1 — Release Notes
 
-**Ymac Player v1.1.0** delivers full compatibility with YouTube Music's updated player DOM, reliable desktop WidgetKit integration without 7-day profile expiration, queue deduplication, and rock-solid playlist persistence.
+**Ymac Player v1.1.1** restores **My Favorite Playlists** loading after YouTube Music migrated the Home *Speed dial* shelf to its new Wiz (`<ytmusic-grid-carousel-shelf>` / `<yt-lockup-view-model>`) architecture.
 
 ---
 
-## 🌟 What's New in v1.1.0
+## 🌟 What's New in v1.1.1
 
-- **🎛 Full YouTube Music Wiz & ShadyDOM Support:** Supports both classic `<ytmusic-player-bar>` (including ShadyDOM) and the newer `<ytmusic-miniplayer>` / `<ytmusic-wiz-player-controls>` player UI so **Play/Pause, Next, Previous, Like, Dislike, Shuffle, and Repeat (Off / All / One)** click and sync accurately in real signed-in sessions.
-- **📋 Deduplicated Track Queue:** Filters hidden `#counterpart-renderer[hidden]` AV duplicates inside `<ytmusic-playlist-panel-video-wrapper-renderer>` so tracks and official video counterparts never appear twice in *Up Next*.
-- **🔖 Persistent Playlist Selection & Full Library Support:** Resolves active playlists across URLs, `#movie_player.getPlaylistId()`, and queue headers, normalizes `VL` browse prefixes, preserves the full `/library/playlists` list while playing tracks, and keeps your chosen playlist selected across SPA home navigation.
-- **🧩 Reliable Desktop Widgets & Non-Expiring Signing:** Configured App Group IPC (`9R2Z2PT297.group.com.ymacplayer`), real-time countdown & artwork sync, interactive `AppIntents`, and CommandLineTools fallback signing without 7-day `embedded.provisionprofile` expiration.
-- **🖼 Crisp 16:9 Artwork Cropping & Embedded Browser Fix:** Fixes wide video thumbnails overflowing the compact popover overlay and allows trusted clicks inside the embedded browser (`🌐`) to start playback naturally.
-- **🧪 Automated Test Suite (`Tests/run_tests.sh`):** Added 1,000+ unit & `WKWebView` integration assertions covering models, 10 localizations, widget intents, and both YouTube Music DOM architectures.
+- **📌 Wiz Speed Dial Pinned Playlists Support:** Parses pinned favorite playlists directly from YouTube Music's new `<ytmusic-grid-carousel-shelf>` (`componentProps.data()` / `rawProps.data()`) using language-independent `KEEP` / `PIN` badge icons instead of legacy `href` / localized text scraping, fixing the stuck *"Loading..."* state in **My Favorite Playlists**.
+- **🛡 Resilient DOM Fallback & Personal Mix Support:** Adds a DOM fallback for `<yt-lockup-view-model>` cards (resolving playlist IDs via `button-view-model` menu metadata or `<ytmusic-guide-entry-renderer>` data), supports pinned `RDTMAK` personal mixes, and prevents browsing `/library/playlists` in the embedded web view from overwriting loaded favorite playlists.
+- **🧭 Cleaner Guide Detection:** Avoids unnecessary sidebar drawer toggling when Wiz Speed Dial or guide entry data is already present in the DOM.
+- **🧪 Expanded Automated Test Suite (`Tests/run_tests.sh`):** Updated to **1,071 passing assertions** (626 App + 445 Widget), including integration tests for Wiz Speed Dial pinned extraction, album/unpinned filtering, and DOM fallback resolution.
 
 ---
 
@@ -19,8 +17,8 @@
 
 | Asset | Format | Description |
 | :--- | :--- | :--- |
-| **`YmacPlayer-1.1.0.dmg`** | Apple Disk Image | Drag-and-drop installer for macOS 14+ |
-| **`YmacPlayer-1.1.0.zip`** | Compressed Archive | Portable standalone `.app` bundle |
+| **`YmacPlayer-1.1.1.dmg`** | Apple Disk Image | Drag-and-drop installer for macOS 14+ |
+| **`YmacPlayer-1.1.1.zip`** | Compressed Archive | Portable standalone `.app` bundle |
 | **`SHA256SUMS.txt`** | Text | Cryptographic checksums for verifying asset integrity |
 
 ---
@@ -34,7 +32,7 @@
 
 ## 🛠 Installation Instructions
 
-1. Download **`YmacPlayer-1.1.0.dmg`** (or `YmacPlayer-1.1.0.zip`) from Assets below.
+1. Download **`YmacPlayer-1.1.1.dmg`** (or `YmacPlayer-1.1.1.zip`) from Assets below.
 2. Double-click the `.dmg` file and drag **Ymac Player.app** into your **Applications** folder.
 3. Open Terminal and run this one-time command (to clear Apple Gatekeeper quarantine on open-source binaries):
    ```bash
@@ -54,11 +52,8 @@
 
 ---
 
-## 📋 Full Changelog
+## 📋 Changelog History
 
-- Initial public release of Ymac Player v1.0.0.
-- Implemented `YTMController` with JavaScript bridge for YouTube Music Web API.
-- Implemented App Group IPC (`9R2Z2PT297.group.com.ymacplayer`) and Darwin Notifications for instant synchronization between the main app and widget extension.
-- Added AppIntents for widget playback commands: `TogglePlayIntent`, `NextTrackIntent`, `PreviousTrackIntent`, `ToggleShuffleIntent`, `ToggleRepeatIntent`, `SelectPlaylistIntent`, and `ResetPlaylistIntent`.
-- Added localized menus and status notifications across 10 languages.
-- Configured automated release packaging (`scripts/build_release.sh`).
+- **v1.1.1:** Fixed **My Favorite Playlists** loading on YouTube Music's new Wiz Speed Dial (`ytmusic-grid-carousel-shelf` / `yt-lockup-view-model`) layout, added DOM fallback and `RDTMAK` mix support, and expanded the test suite to 1,071 checks.
+- **v1.1.0:** Added YouTube Music Wiz/ShadyDOM playback controls, deduplicated AV counterpart queue items, persistent playlist selection, non-expiring signing, and automated test suite.
+- **v1.0.0:** Initial public release of Ymac Player with menu bar popover, interactive desktop widgets, App Group IPC, and 10 languages.

@@ -459,7 +459,7 @@ public struct LocalizedStrings {
         switch lang {
         case .english:
             return """
-            Version 1.0.0
+            Version 1.1.1
 
             A lightweight, background-native macOS status bar player and desktop widget for YouTube Music.
 
@@ -474,7 +474,7 @@ public struct LocalizedStrings {
             """
         case .german:
             return """
-            Version 1.0.0
+            Version 1.1.1
 
             Ein schlanker, nativer macOS-Menüleisten-Player und Desktop-Widget für YouTube Music.
 
@@ -489,7 +489,7 @@ public struct LocalizedStrings {
             """
         case .russian:
             return """
-            Версия 1.0.0
+            Версия 1.1.1
 
             Лёгкий нативный плеер для строки меню macOS и интерактивный виджет рабочего стола для YouTube Music.
 
@@ -504,7 +504,7 @@ public struct LocalizedStrings {
             """
         case .ukrainian:
             return """
-            Версія 1.0.0
+            Версія 1.1.1
 
             Легкий нативний плеєр для панелі меню macOS та інтерактивний віджет робочого столу для YouTube Music.
 
@@ -519,7 +519,7 @@ public struct LocalizedStrings {
             """
         case .spanish:
             return """
-            Versión 1.0.0
+            Versión 1.1.1
 
             Un reproductor ligero y nativo para la barra de menú de macOS y widget de escritorio para YouTube Music.
 
@@ -534,7 +534,7 @@ public struct LocalizedStrings {
             """
         case .portuguese:
             return """
-            Versão 1.0.0
+            Versão 1.1.1
 
             Um reprodutor leve e nativo na barra de menus do macOS com widget de área de trabalho para o YouTube Music.
 
@@ -549,7 +549,7 @@ public struct LocalizedStrings {
             """
         case .italian:
             return """
-            Versione 1.0.0
+            Versione 1.1.1
 
             Un lettore leggero e nativo per la barra dei menu di macOS con widget desktop per YouTube Music.
 
@@ -564,7 +564,7 @@ public struct LocalizedStrings {
             """
         case .french:
             return """
-            Version 1.0.0
+            Version 1.1.1
 
             Un lecteur léger et natif pour la barre des menus macOS avec widget de bureau pour YouTube Music.
 
@@ -579,7 +579,7 @@ public struct LocalizedStrings {
             """
         case .romanian:
             return """
-            Versiunea 1.0.0
+            Versiunea 1.1.1
 
             Un player ușor și nativ pentru bara de meniu macOS cu widget de desktop pentru YouTube Music.
 
@@ -594,7 +594,7 @@ public struct LocalizedStrings {
             """
         case .polish:
             return """
-            Wersja 1.0.0
+            Wersja 1.1.1
 
             Lekki, natywny odtwarzacz na pasek menu macOS oraz widżet biurkowy dla YouTube Music.
 

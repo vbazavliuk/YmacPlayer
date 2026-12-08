@@ -45,7 +45,7 @@ PROJECT="YmacPlayer.xcodeproj"
 CONFIGURATION="${CONFIGURATION:-Release}"
 OUTPUT_DIR="${OUTPUT_DIR:-dist}"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-/tmp/YmacPlayer-DerivedData}"
-VERSION="${VERSION:-1.1.0}"
+VERSION="${VERSION:-1.1.1}"
 DEFAULT_CLT_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
 TARGET_ARCH="${TARGET_ARCH:-$(uname -m)}"
 TARGET_TRIPLE="${TARGET_ARCH}-apple-macosx14.0"
@@ -271,13 +271,13 @@ build_with_clt() {
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.0</string>
+	<string>1.1.1</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>DTPlatformName</key>
 	<string>macosx</string>
 	<key>DTPlatformVersion</key>
@@ -320,13 +320,13 @@ EOF
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.0</string>
+	<string>1.1.1</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>DTPlatformName</key>
 	<string>macosx</string>
 	<key>DTPlatformVersion</key>

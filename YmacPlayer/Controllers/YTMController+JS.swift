@@ -443,7 +443,8 @@ enum YTMJavaScript {
                 listId.startsWith('LL') ||
                 listId.startsWith('FL') ||
                 listId.startsWith('SE') ||
-                listId.startsWith('RDCLAK')
+                listId.startsWith('RDCLAK') ||
+                listId.startsWith('RDTMAK')
             );
         }
 
@@ -596,7 +597,13 @@ enum YTMJavaScript {
                         '#sections a[href*="list="], ' +
                         '#guide a[href*="list="], ' +
                         'tp-yt-paper-item a[href*="list="]'
-                    ) !== null;
+                    ) !== null ||
+                    document.querySelector('ytmusic-grid-carousel-shelf') !== null ||
+                    Array.from(document.querySelectorAll('ytmusic-guide-entry-renderer')).some(entry => {
+                        const d = entry && (entry.data || (entry.__data && entry.__data.data));
+                        const bid = d && d.navigationEndpoint && d.navigationEndpoint.browseEndpoint && d.navigationEndpoint.browseEndpoint.browseId;
+                        return typeof bid === 'string' && bid.startsWith('VL');
+                    });
 
                     if (hasPlaylistsInGuide) {
                         window.hasTriggeredGuide = true;
@@ -790,6 +797,34 @@ enum YTMJavaScript {
                         if (!rawId) return '';
                         return (rawId.startsWith('VL') && rawId.length > 2) ? rawId.slice(2) : rawId;
                     };
+                    const isPinnedText = function(str) {
+                        if (!str) return false;
+                        return (
+                            str.includes('Закріп') ||
+                            str.includes('Pinned') ||
+                            str.includes('Закреп') ||
+                            str.includes('Angepinnt') ||
+                            str.includes('Fijado')
+                        );
+                    };
+                    const addPlaylistCandidate = function(rawId, rawTitle, href) {
+                        const listId = normalizePlaylistId(rawId);
+                        if (!listId || seenPlaylists[listId]) return;
+                        const path = href || ('playlist?list=' + listId);
+                        if (!isSupportedPlaylist(path, listId)) return;
+
+                        const text = rawTitle
+                            ? (String(rawTitle).trim().split('\n').map(s => s.trim()).filter(Boolean)[0] || '')
+                            : '';
+                        if (!text || text.length >= 120) return;
+
+                        const lowerText = text.toLowerCase();
+                        const isSystem = ignoreTerms.some(term => lowerText === term || lowerText.includes('улучшить') || lowerText.includes('upgrade'));
+                        if (isSystem) return;
+
+                        seenPlaylists[listId] = true;
+                        playlists.push({ id: listId, title: text, path: path });
+                    };
 
                     const guideEntries = document.querySelectorAll(
                         'ytmusic-guide-section-renderer ytmusic-guide-entry-renderer a[href*="list="], ' +
@@ -804,22 +839,156 @@ enum YTMJavaScript {
 
                         const listMatch = href.match(/list=([a-zA-Z0-9_-]+)/);
                         if (!listMatch) return;
-                        const listId = normalizePlaylistId(listMatch[1]);
-
-                        const isPersonalList = isSupportedPlaylist(href, listId);
 
                         let rawText = (link.innerText || '').trim();
                         if (!rawText) rawText = (link.textContent || '').trim();
-                        let text = rawText ? (rawText.split('\n').map(s => s.trim()).filter(Boolean)[0] || '') : '';
-                        const lowerText = text.toLowerCase();
-
-                        const isSystem = ignoreTerms.some(term => lowerText === term || lowerText.includes('улучшить') || lowerText.includes('upgrade'));
-
-                        if (isPersonalList && text && text.length > 0 && text.length < 120 && !seenPlaylists[listId] && !isSystem) {
-                            seenPlaylists[listId] = true;
-                            playlists.push({ id: listId, title: text, path: href });
-                        }
+                        addPlaylistCandidate(listMatch[1], rawText, href);
                     });
+
+                    // Modern Wiz Speed Dial / grid carousel shelf pinned playlists (ytmusic-grid-carousel-shelf)
+                    const wizShelves = document.querySelectorAll('ytmusic-grid-carousel-shelf');
+                    let parsedWizShelfData = false;
+                    wizShelves.forEach(shelf => {
+                        let shelfData = null;
+                        try {
+                            if (shelf.componentProps && typeof shelf.componentProps.data === 'function') {
+                                shelfData = shelf.componentProps.data();
+                            } else if (shelf.rawProps && typeof shelf.rawProps.data === 'function') {
+                                shelfData = shelf.rawProps.data();
+                            } else if (shelf.data && typeof shelf.data === 'object') {
+                                shelfData = shelf.data;
+                            }
+                        } catch (e) {}
+
+                        if (!shelfData || !Array.isArray(shelfData.contents)) return;
+                        parsedWizShelfData = true;
+
+                        shelfData.contents.forEach(entry => {
+                            const vm = entry && entry.lockupViewModel;
+                            if (!vm) return;
+
+                            const overlays = (vm.contentImage && vm.contentImage.thumbnailViewModel && Array.isArray(vm.contentImage.thumbnailViewModel.overlays))
+                                ? vm.contentImage.thumbnailViewModel.overlays
+                                : [];
+                            let isPinnedLockup = false;
+                            for (let i = 0; i < overlays.length && !isPinnedLockup; i++) {
+                                const ov = overlays[i];
+                                const badges = ov && ov.thumbnailOverlayBadgeViewModel && Array.isArray(ov.thumbnailOverlayBadgeViewModel.thumbnailBadges)
+                                    ? ov.thumbnailOverlayBadgeViewModel.thumbnailBadges
+                                    : [];
+                                for (let j = 0; j < badges.length && !isPinnedLockup; j++) {
+                                    const bvm = (badges[j] && badges[j].thumbnailBadgeViewModel) || badges[j];
+                                    if (!bvm) continue;
+                                    const sources = bvm.icon && Array.isArray(bvm.icon.sources) ? bvm.icon.sources : [];
+                                    for (let k = 0; k < sources.length; k++) {
+                                        const imgName = ((sources[k] && sources[k].clientResource && sources[k].clientResource.imageName) || '').toUpperCase();
+                                        if (imgName === 'KEEP' || imgName === 'PIN' || imgName.includes('KEEP') || imgName.includes('PIN')) {
+                                            isPinnedLockup = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!isPinnedLockup && bvm.text && isPinnedText(String(bvm.text))) {
+                                        isPinnedLockup = true;
+                                    }
+                                }
+                            }
+
+                            if (!isPinnedLockup && !isLibraryPlaylistsPage) return;
+
+                            const onTapCmd = (
+                                vm.rendererContext &&
+                                vm.rendererContext.commandContext &&
+                                vm.rendererContext.commandContext.onTap &&
+                                vm.rendererContext.commandContext.onTap.innertubeCommand
+                            ) || {};
+                            const rawId =
+                                (onTapCmd.browseEndpoint && onTapCmd.browseEndpoint.browseId) ||
+                                (onTapCmd.watchPlaylistEndpoint && onTapCmd.watchPlaylistEndpoint.playlistId) ||
+                                (onTapCmd.watchEndpoint && onTapCmd.watchEndpoint.playlistId) ||
+                                vm.contentId ||
+                                '';
+                            const rawTitle = (
+                                vm.metadata &&
+                                vm.metadata.lockupMetadataViewModel &&
+                                vm.metadata.lockupMetadataViewModel.title &&
+                                vm.metadata.lockupMetadataViewModel.title.content
+                            ) || '';
+
+                            addPlaylistCandidate(rawId, rawTitle, '');
+                        });
+                    });
+
+                    // DOM fallback for Wiz yt-lockup-view-model pinned cards if shelf componentProps are absent
+                    if (!parsedWizShelfData) {
+                        const lockupCards = document.querySelectorAll('ytmusic-grid-carousel-shelf yt-lockup-view-model, yt-lockup-view-model');
+                        if (lockupCards.length > 0) {
+                            const guideTitleToId = {};
+                            document.querySelectorAll('ytmusic-guide-entry-renderer').forEach(entry => {
+                                const d = entry && (entry.data || (entry.__data && entry.__data.data));
+                                const rawBrowseId = d && d.navigationEndpoint && d.navigationEndpoint.browseEndpoint && d.navigationEndpoint.browseEndpoint.browseId;
+                                if (!rawBrowseId || !String(rawBrowseId).startsWith('VL')) return;
+                                const gTitle = (
+                                    (d.formattedTitle && Array.isArray(d.formattedTitle.runs) && d.formattedTitle.runs.map(r => r.text).join('')) ||
+                                    d.title ||
+                                    ''
+                                ).trim();
+                                const normKey = normStr(gTitle);
+                                if (normKey && !guideTitleToId[normKey]) {
+                                    guideTitleToId[normKey] = rawBrowseId;
+                                }
+                            });
+
+                            lockupCards.forEach(card => {
+                                const hasPinBadge = card.querySelector('yt-thumbnail-overlay-badge-view-model badge-shape') !== null;
+                                if (!hasPinBadge && !isLibraryPlaylistsPage) return;
+
+                                const titleNode = card.querySelector('h3, .ytLockupMetadataViewModelTitle, a');
+                                const rawTitle = titleNode ? ((titleNode.innerText || '').trim() || (titleNode.textContent || '').trim()) : '';
+                                if (!rawTitle) return;
+
+                                const link = card.querySelector('a[href*="list="]');
+                                if (link) {
+                                    const href = link.getAttribute('href') || '';
+                                    const m = href.match(/list=([a-zA-Z0-9_-]+)/);
+                                    if (m) {
+                                        addPlaylistCandidate(m[1], rawTitle, href);
+                                        return;
+                                    }
+                                }
+
+                                let resolvedId = '';
+                                const menuBtn = card.querySelector('button-view-model');
+                                const menuItems = menuBtn && menuBtn.data && menuBtn.data.onTap && menuBtn.data.onTap.innertubeCommand &&
+                                    menuBtn.data.onTap.innertubeCommand.openPopupAction &&
+                                    menuBtn.data.onTap.innertubeCommand.openPopupAction.popup &&
+                                    menuBtn.data.onTap.innertubeCommand.openPopupAction.popup.menuPopupRenderer &&
+                                    menuBtn.data.onTap.innertubeCommand.openPopupAction.popup.menuPopupRenderer.items;
+                                if (Array.isArray(menuItems)) {
+                                    for (let mIdx = 0; mIdx < menuItems.length && !resolvedId; mIdx++) {
+                                        const mi = menuItems[mIdx];
+                                        const navEp =
+                                            (mi.menuNavigationItemRenderer && mi.menuNavigationItemRenderer.navigationEndpoint) ||
+                                            (mi.menuServiceItemRenderer && mi.menuServiceItemRenderer.serviceEndpoint) ||
+                                            {};
+                                        const candidate =
+                                            (navEp.watchPlaylistEndpoint && navEp.watchPlaylistEndpoint.playlistId) ||
+                                            (navEp.browseEndpoint && navEp.browseEndpoint.browseId) ||
+                                            (navEp.queueAddEndpoint && navEp.queueAddEndpoint.queueTarget && navEp.queueAddEndpoint.queueTarget.playlistId) ||
+                                            '';
+                                        if (candidate && isSupportedPlaylist('playlist?list=' + normalizePlaylistId(candidate), normalizePlaylistId(candidate))) {
+                                            resolvedId = candidate;
+                                        }
+                                    }
+                                }
+                                if (!resolvedId) {
+                                    resolvedId = guideTitleToId[normStr(rawTitle)] || '';
+                                }
+                                if (resolvedId) {
+                                    addPlaylistCandidate(resolvedId, rawTitle, '');
+                                }
+                            });
+                        }
+                    }
 
                     const cardItems = document.querySelectorAll('ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer');
 
@@ -835,24 +1004,15 @@ enum YTMJavaScript {
                         const listId = normalizePlaylistId(listMatch[1]);
                         if (seenPlaylists[listId]) return;
 
-                        const isPersonalList = isSupportedPlaylist(href, listId);
-
                         const badge = item.querySelector('ytmusic-inline-badge-renderer, .badge');
-                        const isPinned = badge ? (
-                            (badge.innerText && (badge.innerText.includes('Закріп') || badge.innerText.includes('Pinned') || badge.innerText.includes('Закреп') || badge.innerText.includes('Angepinnt') || badge.innerText.includes('Fijado'))) ||
-                            (badge.innerHTML && (badge.innerHTML.includes('Закріп') || badge.innerHTML.includes('Pinned') || badge.innerHTML.includes('Закреп') || badge.innerHTML.includes('Angepinnt') || badge.innerHTML.includes('Fijado')))
-                        ) : false;
+                        const pinIcon = item.querySelector('yt-icon[icon*="KEEP" i], yt-icon[icon*="PIN" i]');
+                        const isPinned = Boolean(pinIcon) || (badge ? (isPinnedText(badge.innerText) || isPinnedText(badge.innerHTML)) : false);
 
                         const titleEl = item.querySelector('.title-group .title, .title, yt-formatted-string');
                         let rawCardText = titleEl ? ((titleEl.innerText || '').trim() || (titleEl.textContent || '').trim()) : '';
-                        let text = rawCardText ? (rawCardText.split('\n').map(s => s.trim()).filter(Boolean)[0] || '') : '';
-                        const lowerText = text.toLowerCase();
 
-                        const isSystem = ignoreTerms.some(term => lowerText === term || lowerText.includes('улучшить') || lowerText.includes('upgrade'));
-
-                        if (isPersonalList && (isPinned || isLibraryPlaylistsPage) && text && text.length > 0 && text.length < 120 && !seenPlaylists[listId] && !isSystem) {
-                            seenPlaylists[listId] = true;
-                            playlists.push({ id: listId, title: text, path: href });
+                        if (isPinned || isLibraryPlaylistsPage) {
+                            addPlaylistCandidate(listId, rawCardText, href);
                         }
                     });
                 }

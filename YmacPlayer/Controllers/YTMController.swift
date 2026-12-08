@@ -686,6 +686,10 @@ final class YTMController: NSObject, ObservableObject, WKScriptMessageHandler, W
 
         guard !playlists.isEmpty else { return }
 
+        if libraryFilter == .favoritePlaylists && isLibraryPage && !userPlaylists.isEmpty {
+            return
+        }
+
         if libraryFilter == .playlists && !isLibraryPage && !userPlaylists.isEmpty {
             let existingIDs = Set(userPlaylists.map(\.id))
             let newOnes = playlists.filter { !existingIDs.contains($0.id) }
